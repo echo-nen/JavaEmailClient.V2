@@ -1,4 +1,3 @@
-// File: src/email/GoogleAuthService.java
 package email;
 
 import com.google.api.client.auth.oauth2.Credential;
@@ -23,62 +22,61 @@ public class GoogleAuthService {
 
     private static final String APPLICATION_NAME = "My Java Email Client";
     private static final JsonFactory JSON_FACTORY = GsonFactory.getDefaultInstance();
-    // This will create a 'tokens' folder in your project's root directory (EmailClient/tokens)
     private static final String TOKENS_DIRECTORY_PATH = "tokens";
 
-    // These are the permissions we ask for
     private static final List<String> SCOPES = List.of(
-            GmailScopes.GMAIL_READONLY, // Read mail
-            GmailScopes.GMAIL_SEND,     // Send mail
+            GmailScopes.GMAIL_READONLY,
+            GmailScopes.GMAIL_SEND,
             GmailScopes.GMAIL_MODIFY,
             "https://mail.google.com/"
     );
 
-    // --- PASTE YOUR CREDENTIALS HERE ---
-    private static final String CLIENT_ID = "1004526151249-7o00k226ut2q8f7rppsej3fm80uod7rb.apps.googleusercontent.com";
-    private static final String CLIENT_SECRET = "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";
+    // SECURE: Load secrets from environment variables
+    private static final String CLIENT_ID = System.getenv("GMAIL_CLIENT_ID");
+    private static final String CLIENT_SECRET = System.getenv("GMAIL_CLIENT_SECRET");
 
 
     private static Credential getCredentials() throws IOException, GeneralSecurityException {
+        // Validation to ensure environment variables are set
+        if (CLIENT_ID == null || CLIENT_SECRET == null) {
+            throw new RuntimeException("Authentication Error: GMAIL_CLIENT_ID and GMAIL_CLIENT_SECRET environment variables must be set. Please check your Run Configuration.");
+        }
+
         final NetHttpTransport HTTP_TRANSPORT = GoogleNetHttpTransport.newTrustedTransport();
 
-        // Build the flow using your Client ID and Secret
         GoogleAuthorizationCodeFlow flow = new GoogleAuthorizationCodeFlow.Builder(
                 HTTP_TRANSPORT, JSON_FACTORY, CLIENT_ID, CLIENT_SECRET, SCOPES)
                 .setDataStoreFactory(new FileDataStoreFactory(new File(TOKENS_DIRECTORY_PATH)))
-                .setAccessType("offline") // This gets the REFRESH TOKEN
+                .setAccessType("offline")
                 .build();
 
-        // This opens the browser for the user to sign in
         LocalServerReceiver receiver = new LocalServerReceiver.Builder().setPort(8888).build();
         Credential credential = new AuthorizationCodeInstalledApp(flow, receiver).authorize("user");
 
         return credential;
     }
 
-    /**
-     * Main authentication method. Opens browser, gets consent, and stores token.
-     * @return The user's name (or null on failure).
-     */
     public static String authenticate() {
         try {
             final NetHttpTransport HTTP_TRANSPORT = GoogleNetHttpTransport.newTrustedTransport();
-            Credential credential = getCredentials(); // Calls the method above
+            Credential credential = getCredentials();
 
             Gmail service = new Gmail.Builder(HTTP_TRANSPORT, JSON_FACTORY, credential)
                     .setApplicationName(APPLICATION_NAME)
                     .build();
 
-            // Get user's profile info
             Profile profile = service.users().getProfile("me").execute();
             String userEmail = profile.getEmailAddress();
-            String userName = userEmail.split("@")[0]; // Simple way to get a "name"
+            String userName = userEmail.split("@")[0];
 
-            // Save the credential and user info to our global session
             UserSession.startSession(credential, userEmail, userName);
 
             return userName;
 
+        } catch (RuntimeException e) {
+            // Catch our environment variable error
+            System.err.println(e.getMessage());
+            return null;
         } catch (Exception e) {
             e.printStackTrace();
             return null;
