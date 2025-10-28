@@ -1,3 +1,4 @@
+// File: src/main/java/utils/EmailStorage.java
 package utils;
 
 import model.Email;
@@ -11,6 +12,7 @@ public class EmailStorage {
 
     private static String getSentItemsFilename() {
         String userEmail = UserSession.getUserEmail();
+        // Replace special characters in email to make a valid file name
         String safeFilename = userEmail.replaceAll("[^a-zA-Z0-9.-]", "_");
         return safeFilename + "_sent.txt";
     }
@@ -21,6 +23,12 @@ public class EmailStorage {
         try (BufferedWriter writer = new BufferedWriter(new FileWriter(filename, true))) {
             writer.write(email.toCSV());
             writer.newLine();
+
+            // --- CRITICAL FIX: Explicitly flush and close the writer ---
+            // The try-with-resources handles the close(), but we ensure the flush here.
+            writer.flush();
+            // The implicit close will ensure final data write.
+
         } catch (IOException e) {
             e.printStackTrace();
         }
@@ -39,6 +47,7 @@ public class EmailStorage {
                 }
             }
         } catch (FileNotFoundException e) {
+            // This is normal, means the file hasn't been created yet.
         } catch (IOException e) {
             e.printStackTrace();
         }

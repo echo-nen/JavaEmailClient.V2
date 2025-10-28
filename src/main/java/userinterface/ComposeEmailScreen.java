@@ -3,6 +3,7 @@ package userinterface;
 import email.EmailSender;
 import model.UserSession;
 import javax.swing.*;
+import java.awt.*;
 
 public class ComposeEmailScreen extends JFrame {
 
@@ -10,6 +11,7 @@ public class ComposeEmailScreen extends JFrame {
     private JTextField subjectField;
     private JTextArea bodyArea;
 
+    // This is the original, single constructor
     public ComposeEmailScreen(String senderName) {
         setTitle("Compose Email");
         setSize(850, 500);
@@ -63,6 +65,7 @@ public class ComposeEmailScreen extends JFrame {
             sendButton.setText("Sending...");
             sendButton.setEnabled(false);
 
+            // Reverting to the original thread structure
             new Thread(() -> {
                 boolean success = EmailSender.sendEmail(to, subject, body);
 

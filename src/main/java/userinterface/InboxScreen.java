@@ -8,7 +8,7 @@ import java.util.List;
 
 public class InboxScreen extends JFrame {
 
-    private List<Email> receivedEmails; // Store the loaded emails
+    private List<Email> receivedEmails;
 
     public InboxScreen(String username) {
         setTitle("Inbox");
@@ -22,10 +22,13 @@ public class InboxScreen extends JFrame {
         titleLabel.setFont(titleLabel.getFont().deriveFont(18f));
         add(titleLabel);
 
+        // Load Real Data (using the current 10-email limit)
         receivedEmails = EmailReceiver.checkInbox();
 
+        // 1. Define table columns
         String[] columns = {"From", "Subject", "Date"};
 
+        // 2. Create a table model and populate it
         DefaultTableModel tableModel = new DefaultTableModel(columns, 0) {
             @Override
             public boolean isCellEditable(int row, int column) {
@@ -46,9 +49,10 @@ public class InboxScreen extends JFrame {
         JTable emailTable = new JTable(tableModel);
         emailTable.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
 
-        // --- Add click listener to show email body ---
+        // --- Reverted click listener to show simple read-only dialog ---
         emailTable.getSelectionModel().addListSelectionListener(event -> {
             if (!event.getValueIsAdjusting() && emailTable.getSelectedRow() != -1) {
+                // Get the selected email
                 Email selectedEmail = receivedEmails.get(emailTable.getSelectedRow());
 
                 JTextArea readOnlyBody = new JTextArea(selectedEmail.getBody());
@@ -80,5 +84,6 @@ public class InboxScreen extends JFrame {
             new DashboardScreen(username).setVisible(true);
         });
 
+        // setVisible is omitted here as it is called by DashboardScreen
     }
 }

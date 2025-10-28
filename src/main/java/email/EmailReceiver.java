@@ -15,12 +15,11 @@ public class EmailReceiver {
         List<Email> receivedEmails = new ArrayList<>();
         Properties props = new Properties();
 
-        // Set IMAP properties for Gmail
         props.put("mail.store.protocol", "imap");
         props.put("mail.imap.host", "imap.gmail.com");
         props.put("mail.imap.port", "993");
         props.put("mail.imap.ssl.enable", "true");
-        props.put("mail.imap.auth.mechanisms", "XOAUTH2"); // We're using OAuth
+        props.put("mail.imap.auth.mechanisms", "XOAUTH2");
 
         try {
             Session session = Session.getInstance(props);
@@ -28,7 +27,6 @@ public class EmailReceiver {
 
             String userEmail = UserSession.getUserEmail();
             UserSession.getCredential().refreshToken();
-            // We get the Access Token from the Credential we saved in our session
             String accessToken = UserSession.getCredential().getAccessToken();
 
             store.connect("imap.gmail.com", userEmail, accessToken);
@@ -36,16 +34,19 @@ public class EmailReceiver {
             Folder inbox = store.getFolder("INBOX");
             inbox.open(Folder.READ_ONLY);
 
-            // Fetch the 20 newest messages
+            // --- Fetch the 10 newest messages ---
             int messageCount = inbox.getMessageCount();
-            int start = Math.max(1, messageCount - 19); // Get 20, or fewer if inbox is small
+
+            // Start from messageCount - 9 to get the last 10 messages (or 1 if the inbox is smaller)
+            int fetchSize = 10;
+            int start = Math.max(1, messageCount - (fetchSize - 1));
+
             Message[] messages = inbox.getMessages(start, messageCount);
 
-            // Loop through them in reverse
+            // Loop through them in reverse (newest first)
             for (int i = messages.length - 1; i >= 0; i--) {
                 Message msg = messages[i];
 
-                // Get the "From" address
                 String from = "Unknown";
                 if (msg.getFrom() != null && msg.getFrom().length > 0) {
                     from = ((InternetAddress) msg.getFrom()[0]).getAddress();
@@ -53,7 +54,6 @@ public class EmailReceiver {
 
                 String subject = msg.getSubject();
                 String body = getTextFromMessage(msg);
-
                 long timestamp = msg.getReceivedDate().getTime();
 
                 receivedEmails.add(new Email(from, subject, body, timestamp));
@@ -83,8 +83,6 @@ public class EmailReceiver {
                 }
             }
         }
-
-        // Fallback for simple messages or if no plain text part is found
         return (String) message.getContent().toString();
     }
 }
